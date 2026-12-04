@@ -18,14 +18,45 @@ O documento do case delimita explicitamente o escopo para o arquivo Empresas0.zi
 
 ## Observações Iniciais
 
-- Arquivo compactado: aproximadamente 544 MB
-- Arquivo descompactado: aproximadamente 2,3 GB
+- Arquivo compactado: aproximadamente 544 MB.
+- Arquivo descompactado: aproximadamente 2,3 GB.
 - Os dados são disponibilizados em formato texto pela Receita Federal.
-- O volume do arquivo exige processamento por ferramenta analítica adequada, não sendo apropriado para manipulação via Excel.
 
-## Próximos Passos
+## Estratégia de Inspeção Inicial
 
-1. Identificar estrutura do arquivo.
-2. Identificar delimitador e codificação.
-3. Definir estratégia de carga no DuckDB.
-4. Construir pipeline ELT.
+Devido ao volume do arquivo descompactado (aproximadamente 2,3 GB), a inspeção inicial foi realizada via PowerShell utilizando a leitura parcial do arquivo:
+
+```powershell
+gc .\K3241.K03200Y0.D61010.EMPRECSV -Head 5
+```
+
+Essa abordagem permitiu identificar a estrutura dos registros, delimitadores e formatos dos dados sem a necessidade de carregar integralmente o arquivo em memória.
+
+## Estrutura Identificada
+
+O arquivo não possui cabeçalho e utiliza ponto e vírgula (`;`) como delimitador.
+
+Campos identificados:
+
+1. CNPJ_BASICO
+2. RAZAO_SOCIAL
+3. NATUREZA_JURIDICA
+4. QUALIFICACAO_RESPONSAVEL
+5. CAPITAL_SOCIAL
+6. PORTE_EMPRESA
+7. ENTE_FEDERATIVO_RESPONSAVEL
+
+### Observações
+
+- Valores textuais são armazenados entre aspas duplas.
+- O campo CAPITAL_SOCIAL utiliza vírgula como separador decimal.
+- O arquivo possui volume superior a 2 GB após descompressão.
+- O arquivo não possui cabeçalho.
+
+## Decisões Tomadas
+
+- O arquivo será obtido diretamente da fonte oficial da Receita Federal durante a execução do pipeline.
+- O arquivo bruto não será versionado no GitHub devido ao seu volume.
+- A arquitetura adotará o padrão de camadas Raw → Bronze → Silver → Gold.
+- A inspeção inicial foi realizada por amostragem para evitar carregamento desnecessário de grandes volumes de dados.
+
