@@ -1,139 +1,143 @@
-# Arquitetura da Solução
+
+# Arquitetura do Pipeline
 
 ## 1. Objetivo
 
-Construir um processo ELT para ingestão, transformação e disponibilização dos dados públicos do Cadastro Nacional da Pessoa Jurídica (CNPJ), utilizando o arquivo Empresas0.zip da competência 2026-10, disponibilizado pela Receita Federal.
+Construir um pipeline ELT para processar os dados públicos de empresas da Receita Federal, utilizando a competência de outubro de 2026.
 
-## 2. Visão Geral
+O objetivo é transformar os dados cadastrais em informações estruturadas para análises relacionadas à natureza jurídica, porte empresarial e capital social.
 
-Arquivo fornecido pela Receita Federal
-↓
-Raw
-↓
-Extração do ZIP
-↓
-Bronze
-↓
-Silver
-↓
-Gold
+## 2. Visão geral
 
-As etapas Silver e Gold estão em desenvolvimento.
-
-## 3. Estrutura do Projeto
+O projeto adota a arquitetura Medallion, dividida em quatro camadas:
 
 ```text
-cnpj-elt-case/
-├── data/
-│   ├── raw/
-│   └── processed/
-│       ├── bronze/
-│       ├── silver/
-│       └── gold/
-├── docs/
-├── src/
-│   ├── extract/
-│   ├── transform/
-│   ├── quality/
-│   └── main.py
-├── .gitignore
-├── requirements.txt
-└── README.md
+Arquivo de origem
+      |
+      v
+     RAW
+      |
+      v
+   EXTRAÇÃO
+      |
+      v
+   BRONZE
+      |
+      v
+   SILVER
+      |
+      v
+    GOLD
+      |
+      v
+Indicadores de negócio
 ```
 
-## 4. Tecnologias Escolhidas
-
-### Python
-Linguagem principal utilizada na implementação do pipeline.
-
-### Pandas
-Biblioteca utilizada para leitura, processamento e transformação dos dados.
-
-### Git e GitHub
-Utilizados para versionamento do código e documentação.
-
-### GitHub Codespaces
-Ambiente de desenvolvimento utilizado para garantir consistência e facilitar a execução da solução.
-
-### Docker
-Previsto para empacotamento da aplicação e suas dependências, garantindo execução em containers.
-
-## 5. Arquitetura de Camadas
+## 3. Camadas
 
 ### Raw
 
-Armazena o arquivo original Empresas0.zip e o arquivo extraído, sem transformações de negócio.
+Armazena o arquivo ZIP original disponibilizado pela Receita Federal e o arquivo CSV extraído.
 
-O arquivo ZIP é disponibilizado previamente na pasta data/raw.
+O arquivo de origem é disponibilizado manualmente no diretório `data/raw/`.
 
-Objetivos:
-- Preservar a fonte original.
-- Permitir reprocessamentos.
-- Manter rastreabilidade.
+Essa decisão mantém a ingestão simples nesta primeira versão, sem dependência de serviços externos ou credenciais.
 
 ### Bronze
 
-Primeira estruturação dos dados.
+Realiza a leitura do CSV original e atribui nomes às sete colunas do conjunto de dados.
 
-Responsabilidades:
-- Leitura do arquivo CSV.
-- Aplicação dos nomes das sete colunas.
-- Preservação dos valores originais.
-- Materialização em arquivo CSV.
+Características:
 
-O processamento utiliza Pandas com leitura em lotes de 500.000 registros, reduzindo a necessidade de carregar todo o arquivo em memória.
+- Separador de campos: ponto e vírgula.
+- Codificação de origem: Latin-1.
+- Arquivo de origem sem cabeçalho.
+- Valores preservados durante a ingestão.
+- Materialização em CSV com codificação UTF-8.
+- Processamento em lotes de 500.000 registros.
 
 ### Silver
 
-Responsável pela limpeza e padronização dos dados.
+Responsável pelo tratamento inicial dos dados.
 
-Transformações planejadas:
-- Conversão de tipos.
-- Tratamento de valores ausentes.
-- Conversão do CAPITAL_SOCIAL para formato numérico.
-- Padronização dos campos utilizados nas análises.
+Características:
+
+- Leitura dos campos como texto para evitar inferências inadequadas.
+- Conversão de `CAPITAL_SOCIAL` para formato numérico.
+- Conversão da vírgula decimal para ponto decimal.
+- Preservação dos campos vazios.
+- Materialização dos dados tratados em CSV.
+
+Os campos identificadores e códigos cadastrais permanecem como texto durante o processamento, preservando zeros à esquerda e evitando interpretações numéricas indevidas.
 
 ### Gold
 
-Camada orientada ao consumo analítico.
+Camada planejada para disponibilizar os dados agregados para consumo analítico.
 
-Deverá disponibilizar informações para responder às perguntas de negócio:
+Indicadores previstos:
+
 - Quantidade de empresas por natureza jurídica.
-- Capital social total e médio por natureza jurídica.
+- Capital social total por natureza jurídica.
+- Capital social médio por natureza jurídica.
 - Distribuição do capital social por porte empresarial.
-- Empresas com maior capital social dentro de cada porte.
+- Empresas com maiores capitais sociais em cada porte.
 
-## 6. Decisões Arquiteturais
+## 4. Processamento em lotes
 
-### Ingestão da fonte
+A base possui aproximadamente 30 milhões de registros.
 
-Optou-se por disponibilizar o arquivo Empresas0.zip previamente na pasta data/raw, em vez de implementar o download automático nesta versão.
+Para reduzir o consumo de memória, a leitura é realizada utilizando Pandas com `chunksize=500000`.
 
-Essa decisão reduz a complexidade inicial de ingestão e mantém o escopo concentrado no processamento e transformação dos dados.
+Durante os testes, foram avaliadas diferentes quantidades de registros por lote:
+
+- 100.000 registros: aproximadamente 301 lotes.
+- 500.000 registros: aproximadamente 61 lotes.
+
+Foi adotado o lote de 500.000 registros considerando o ambiente disponível no GitHub Codespaces e o resultado dos testes realizados.
+
+## 5. Qualidade dos dados
+
+A rotina `src/quality/data_quality.py` realiza verificações nas camadas Bronze e Silver.
+
+Verificações implementadas:
+
+- Volume total de registros.
+- Identificadores duplicados.
+- Quantidade de campos vazios por coluna.
+- Capital social ausente, inválido ou negativo.
+- Identificação de registros sem razão social e com natureza jurídica `0000`.
+- Comparação do volume de registros entre Bronze e Silver.
+- Comparação da quantidade de registros anômalos entre as camadas.
+
+A validação é considerada aprovada quando os volumes e registros anômalos são preservados, não existem identificadores duplicados e a Silver não apresenta capital inválido ou negativo.
+
+## 6. Decisões arquiteturais
+
+### Pandas
+
+Foi escolhido pela facilidade de manipulação de arquivos CSV, leitura em lotes e disponibilidade de recursos para tratamento dos dados.
+
+### CSV como formato intermediário
+
+As camadas Bronze e Silver são materializadas em CSV para manter o processo simples, transparente e fácil de inspecionar.
+
+Como limitação, o CSV não armazena metadados de tipos de dados. Por isso, os tipos são definidos explicitamente durante a leitura.
+
+### Ingestão manual
+
+A disponibilização do arquivo ZIP é manual nesta versão. Isso evita adicionar uma etapa de download e dependências externas antes de consolidar o fluxo principal de transformação.
 
 ### Processamento em lotes
 
-O arquivo descompactado possui aproximadamente 2,2 GB.
+A leitura em lotes evita carregar toda a base na memória de uma só vez e permite processar o conjunto de dados em um ambiente com recursos limitados.
 
-Foi adotado o processamento em lotes para controlar o consumo de memória.
+## 7. Limitações e evoluções futuras
 
-Após testes com lotes de 100.000 e 500.000 registros, a configuração de 500.000 foi utilizada com sucesso, reduzindo a quantidade de lotes de aproximadamente 301 para 61.
-
-### Materialização das camadas
-
-As camadas Bronze, Silver e Gold serão armazenadas em arquivos.
-
-Essa abordagem reduz a complexidade operacional e atende ao escopo inicial do case.
-
-### Não utilização de banco analítico
-
-A utilização de DuckDB ou PostgreSQL foi considerada, mas optou-se inicialmente por Python e Pandas, priorizando simplicidade e execução em containers.
-
-## 7. Evoluções Futuras
-
-- Download automático da competência mais recente.
-- Processamento incremental.
-- Histórico de execuções.
-- Persistência em banco analítico.
-- Orquestração dedicada.
-- Monitoramento e observabilidade.
+- Automatizar o download da competência mais recente.
+- Implementar processamento incremental.
+- Implementar a camada Gold.
+- Avaliar Parquet como formato de armazenamento analítico.
+- Implementar orquestração e histórico de execução.
+- Adicionar logs estruturados e métricas de execução.
+- Ampliar as regras de validação com os domínios oficiais da Receita Federal.
+- Disponibilizar execução reproduzível em containers.

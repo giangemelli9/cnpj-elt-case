@@ -1,84 +1,113 @@
+
 # Análise da Fonte de Dados
 
 ## 1. Origem
 
-Receita Federal do Brasil - Cadastro Nacional da Pessoa Jurídica (CNPJ).
+Fonte: Receita Federal do Brasil  
+Conjunto de dados: Cadastro Nacional da Pessoa Jurídica (CNPJ)  
+Competência utilizada: outubro de 2026  
+Arquivo: `Empresas0.zip`
 
-## 2. Competência Selecionada
+O arquivo contém informações cadastrais das empresas brasileiras.
 
-2026-10.
+## 2. Arquivo analisado
 
-## 3. Arquivo Utilizado
+Arquivo CSV extraído:
 
-Empresas0.zip.
+`K3241.K03200Y0.D61010.EMPRECSV`
 
-Arquivo extraído:
+Características identificadas:
 
-K3241.K03200Y0.D61010.EMPRECSV
+- Arquivo sem cabeçalho.
+- Separador: ponto e vírgula (`;`).
+- Codificação: Latin-1.
+- Campos textuais delimitados por aspas duplas.
+- Capital social representado com vírgula decimal.
+- Aproximadamente 2,2 GB descompactado.
+- Aproximadamente 545 MB compactado.
 
-## 4. Características da Fonte
+## 3. Estrutura dos dados
 
-- Arquivo compactado: aproximadamente 545 MB.
-- Arquivo descompactado: aproximadamente 2,2 GB.
-- Formato: texto delimitado.
-- Delimitador: ponto e vírgula (;).
-- Não possui cabeçalho.
-- Valores textuais utilizam aspas duplas.
-- CAPITAL_SOCIAL utiliza vírgula como separador decimal.
-
-## 5. Inspeção Inicial
-
-A inspeção foi realizada por leitura parcial do arquivo, evitando carregar integralmente os dados em memória.
-
-Comando utilizado inicialmente:
-
-```powershell
-gc .\K3241.K03200Y0.D61010.EMPRECSV -Head 5
-```
-
-Posteriormente, foi realizada uma leitura de amostra utilizando Pandas, confirmando a existência de sete colunas.
-
-## 6. Estrutura Identificada
+O arquivo possui sete campos:
 
 | Campo | Descrição |
 |---|---|
 | CNPJ_BASICO | Identificador básico do CNPJ |
-| RAZAO_SOCIAL | Razão social da empresa |
+| RAZAO_SOCIAL | Nome empresarial |
 | NATUREZA_JURIDICA | Código da natureza jurídica |
 | QUALIFICACAO_RESPONSAVEL | Código da qualificação do responsável |
-| CAPITAL_SOCIAL | Capital social declarado |
+| CAPITAL_SOCIAL | Capital social da empresa |
 | PORTE_EMPRESA | Código do porte empresarial |
-| ENTE_FEDERATIVO_RESPONSAVEL | Ente federativo responsável |
+| ENTE_FEDERATIVO_RESPONSAVEL | Identificação do ente federativo responsável |
 
-## 7. Decisões de Processamento
+## 4. Particularidades identificadas
 
-- Utilização de Python e Pandas.
-- Leitura do CSV sem cabeçalho.
-- Utilização de ponto e vírgula como delimitador.
-- Definição explícita dos nomes das colunas.
-- Preservação inicial dos valores como texto.
-- Processamento em lotes para controle de memória.
-- Materialização da camada Bronze em CSV.
+### Ausência de cabeçalho
 
-## 8. Testes Realizados
+O arquivo original não possui nomes de colunas. Por isso, os nomes foram definidos explicitamente durante a ingestão na camada Bronze.
 
-A leitura inicial com Pandas confirmou sete colunas.
+### Codificação
+
+A leitura do arquivo original utiliza Latin-1. Os arquivos materializados nas camadas processadas são gravados em UTF-8.
+
+### Capital social
+
+O campo `CAPITAL_SOCIAL` utiliza vírgula como separador decimal.
+
+Na camada Silver, a vírgula é substituída por ponto e o campo é convertido para formato numérico.
+
+### Campos vazios
+
+Foram identificados campos vazios em:
+
+- `RAZAO_SOCIAL`: 3 registros.
+- `PORTE_EMPRESA`: 4.109 registros.
+- `ENTE_FEDERATIVO_RESPONSAVEL`: 30.043.522 registros.
+
+Os campos vazios são preservados durante o processamento.
+
+### Registros anômalos
+
+Foram identificados três registros com:
+
+- `RAZAO_SOCIAL` vazia.
+- `NATUREZA_JURIDICA` igual a `0000`.
+
+Esses registros foram preservados na camada Silver. O significado do código `0000` ainda precisa ser confirmado por consulta ao domínio oficial da Receita Federal.
+
+## 5. Testes de processamento
 
 Foram realizados testes com diferentes tamanhos de lote:
 
-| Tamanho do lote | Lotes processados |
+| Tamanho do lote | Quantidade aproximada de lotes |
 |---|---:|
 | 100.000 registros | 301 |
 | 500.000 registros | 61 |
 
-A configuração de 500.000 registros por lote foi executada com sucesso.
+Foi adotado o processamento de 500.000 registros por lote.
 
-O arquivo Bronze gerado apresentou aproximadamente 1,8 GB.
+## 6. Resultado da validação
 
-## 9. Limitações e Observações
+A rotina de qualidade analisou as camadas Bronze e Silver.
 
-A competência foi definida previamente pelo escopo do case.
+| Verificação | Bronze | Silver |
+|---|---:|---:|
+| Total de registros | 30.063.698 | 30.063.698 |
+| Identificadores duplicados | 0 | 0 |
+| Razões sociais vazias | 3 | 3 |
+| Portes empresariais vazios | 4.109 | 4.109 |
+| Capitais ausentes | 0 | 0 |
+| Capitais inválidos | 0 | 0 |
+| Capitais negativos | 0 | 0 |
+| Registros anômalos preservados | 3 | 3 |
 
-O download automático da fonte não faz parte da implementação atual.
+Resultado: validação aprovada.
 
-O processamento e as transformações das camadas Silver e Gold ainda estão em desenvolvimento.
+Os volumes das duas camadas são iguais e os registros anômalos identificados na Bronze foram preservados na Silver.
+
+## 7. Limitações conhecidas
+
+- A ingestão do arquivo é manual.
+- Os códigos cadastrais ainda não foram integralmente confrontados com os domínios oficiais.
+- A análise foi realizada sobre o arquivo de empresas da competência selecionada.
+- As agregações para responder às perguntas de negócio ainda serão desenvolvidas na camada Gold.
