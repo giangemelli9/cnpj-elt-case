@@ -1,63 +1,84 @@
 # Análise da Fonte de Dados
 
-## Origem
+## 1. Origem
 
-Receita Federal do Brasil - Cadastro Nacional da Pessoa Jurídica (CNPJ)
+Receita Federal do Brasil - Cadastro Nacional da Pessoa Jurídica (CNPJ).
 
-## Competência Selecionada
+## 2. Competência Selecionada
 
-2026-10
+2026-10.
 
-## Arquivo Utilizado
+## 3. Arquivo Utilizado
 
-Empresas0.zip
+Empresas0.zip.
 
-## Justificativa
+Arquivo extraído:
 
-O documento do case delimita explicitamente o escopo para o arquivo Empresas0.zip da competência 2026-10.
+K3241.K03200Y0.D61010.EMPRECSV
 
-## Observações Iniciais
+## 4. Características da Fonte
 
-- Arquivo compactado: aproximadamente 544 MB.
-- Arquivo descompactado: aproximadamente 2,3 GB.
-- Os dados são disponibilizados em formato texto delimitado pela Receita Federal.
+- Arquivo compactado: aproximadamente 545 MB.
+- Arquivo descompactado: aproximadamente 2,2 GB.
+- Formato: texto delimitado.
+- Delimitador: ponto e vírgula (;).
+- Não possui cabeçalho.
+- Valores textuais utilizam aspas duplas.
+- CAPITAL_SOCIAL utiliza vírgula como separador decimal.
 
-## Estratégia de Inspeção Inicial
+## 5. Inspeção Inicial
 
-Devido ao volume do arquivo descompactado (aproximadamente 2,3 GB), a inspeção inicial foi realizada via PowerShell utilizando a leitura parcial do arquivo:
+A inspeção foi realizada por leitura parcial do arquivo, evitando carregar integralmente os dados em memória.
+
+Comando utilizado inicialmente:
 
 ```powershell
 gc .\K3241.K03200Y0.D61010.EMPRECSV -Head 5
 ```
 
-Essa abordagem permitiu identificar a estrutura dos registros, delimitadores e formatos dos dados sem a necessidade de carregar integralmente o arquivo em memória.
+Posteriormente, foi realizada uma leitura de amostra utilizando Pandas, confirmando a existência de sete colunas.
 
-## Estrutura Identificada
+## 6. Estrutura Identificada
 
-O arquivo não possui cabeçalho e utiliza ponto e vírgula (`;`) como delimitador.
+| Campo | Descrição |
+|---|---|
+| CNPJ_BASICO | Identificador básico do CNPJ |
+| RAZAO_SOCIAL | Razão social da empresa |
+| NATUREZA_JURIDICA | Código da natureza jurídica |
+| QUALIFICACAO_RESPONSAVEL | Código da qualificação do responsável |
+| CAPITAL_SOCIAL | Capital social declarado |
+| PORTE_EMPRESA | Código do porte empresarial |
+| ENTE_FEDERATIVO_RESPONSAVEL | Ente federativo responsável |
 
-Campos identificados:
+## 7. Decisões de Processamento
 
-1. CNPJ_BASICO
-2. RAZAO_SOCIAL
-3. NATUREZA_JURIDICA
-4. QUALIFICACAO_RESPONSAVEL
-5. CAPITAL_SOCIAL
-6. PORTE_EMPRESA
-7. ENTE_FEDERATIVO_RESPONSAVEL
+- Utilização de Python e Pandas.
+- Leitura do CSV sem cabeçalho.
+- Utilização de ponto e vírgula como delimitador.
+- Definição explícita dos nomes das colunas.
+- Preservação inicial dos valores como texto.
+- Processamento em lotes para controle de memória.
+- Materialização da camada Bronze em CSV.
 
-### Observações
+## 8. Testes Realizados
 
-- Valores textuais são armazenados entre aspas duplas.
-- O campo CAPITAL_SOCIAL utiliza vírgula como separador decimal.
-- O arquivo possui volume superior a 2 GB após descompressão.
-- O arquivo não possui cabeçalho.
+A leitura inicial com Pandas confirmou sete colunas.
 
-## Decisões Tomadas
+Foram realizados testes com diferentes tamanhos de lote:
 
-- O arquivo será obtido diretamente da fonte oficial da Receita Federal durante a execução do pipeline.
-- O arquivo bruto não será versionado no GitHub devido ao seu volume.
-- A arquitetura adotará o padrão de camadas Raw → Bronze → Silver → Gold.
-- A inspeção inicial foi realizada por amostragem para evitar carregamento desnecessário de grandes volumes de dados.
-- O processamento será realizado utilizando Python e Pandas devido à simplicidade da solução, facilidade de execução no GitHub Codespaces e aderência ao escopo do case.
-- A camada Bronze será utilizada para estruturar os dados brutos através da aplicação dos nomes das colunas identificadas durante a análise da fonte, preservando integralmente os valores originais.
+| Tamanho do lote | Lotes processados |
+|---|---:|
+| 100.000 registros | 301 |
+| 500.000 registros | 61 |
+
+A configuração de 500.000 registros por lote foi executada com sucesso.
+
+O arquivo Bronze gerado apresentou aproximadamente 1,8 GB.
+
+## 9. Limitações e Observações
+
+A competência foi definida previamente pelo escopo do case.
+
+O download automático da fonte não faz parte da implementação atual.
+
+O processamento e as transformações das camadas Silver e Gold ainda estão em desenvolvimento.

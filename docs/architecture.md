@@ -1,16 +1,16 @@
 # Arquitetura da Solução
 
-## Objetivo
+## 1. Objetivo
 
-Construir um processo ELT de ponta a ponta para ingestão, tratamento e disponibilização dos dados do Cadastro Nacional da Pessoa Jurídica (CNPJ), utilizando o arquivo Empresas0.zip disponibilizado pela Receita Federal.
+Construir um processo ELT para ingestão, transformação e disponibilização dos dados públicos do Cadastro Nacional da Pessoa Jurídica (CNPJ), utilizando o arquivo Empresas0.zip da competência 2026-10, disponibilizado pela Receita Federal.
 
-## Visão Geral da Arquitetura
+## 2. Visão Geral
 
-Receita Federal
-↓
-Download Automático
+Arquivo fornecido pela Receita Federal
 ↓
 Raw
+↓
+Extração do ZIP
 ↓
 Bronze
 ↓
@@ -18,108 +18,122 @@ Silver
 ↓
 Gold
 
-## Estrutura do Projeto
+As etapas Silver e Gold estão em desenvolvimento.
+
+## 3. Estrutura do Projeto
 
 ```text
-cnpj-elt-case
-│
-├── data
-│   ├── raw
-│   └── processed
-│       ├── bronze
-│       ├── silver
-│       └── gold
-│
-├── docs
-│
-└── src
-    ├── extract
-    ├── transform
-    ├── quality
-    └── main.py
+cnpj-elt-case/
+├── data/
+│   ├── raw/
+│   └── processed/
+│       ├── bronze/
+│       ├── silver/
+│       └── gold/
+├── docs/
+├── src/
+│   ├── extract/
+│   ├── transform/
+│   ├── quality/
+│   └── main.py
+├── .gitignore
+├── requirements.txt
+└── README.md
 ```
 
-## Tecnologias Escolhidas
-
-### GitHub
-
-Utilizado para versionamento do código, documentação e compartilhamento da solução.
-
-### GitHub Codespaces
-
-Utilizado como ambiente de desenvolvimento para garantir reprodutibilidade e evitar dependências locais.
+## 4. Tecnologias Escolhidas
 
 ### Python
-
-Utilizado como linguagem principal para implementação do pipeline.
+Linguagem principal utilizada na implementação do pipeline.
 
 ### Pandas
+Biblioteca utilizada para leitura, processamento e transformação dos dados.
 
-Utilizado para leitura, transformação e materialização dos dados nas camadas Bronze, Silver e Gold.
+### Git e GitHub
+Utilizados para versionamento do código e documentação.
 
-## Arquitetura de Camadas
+### GitHub Codespaces
+Ambiente de desenvolvimento utilizado para garantir consistência e facilitar a execução da solução.
+
+### Docker
+Previsto para empacotamento da aplicação e suas dependências, garantindo execução em containers.
+
+## 5. Arquitetura de Camadas
 
 ### Raw
 
-Armazena os arquivos originais obtidos diretamente da Receita Federal sem qualquer alteração.
+Armazena o arquivo original Empresas0.zip e o arquivo extraído, sem transformações de negócio.
+
+O arquivo ZIP é disponibilizado previamente na pasta data/raw.
 
 Objetivos:
-
-- Preservar a rastreabilidade do dado.
-- Permitir reprocessamentos futuros.
-- Garantir que a fonte original permaneça disponível.
+- Preservar a fonte original.
+- Permitir reprocessamentos.
+- Manter rastreabilidade.
 
 ### Bronze
 
-Representa a primeira estruturação dos dados.
+Primeira estruturação dos dados.
 
-Nesta camada os registros recebem nomes de colunas e passam a possuir formato tabular consistente, preservando os valores originais da fonte.
+Responsabilidades:
+- Leitura do arquivo CSV.
+- Aplicação dos nomes das sete colunas.
+- Preservação dos valores originais.
+- Materialização em arquivo CSV.
 
-Principais ações:
-
-- Aplicação dos nomes das colunas.
-- Padronização da estrutura tabular.
-- Nenhuma regra de negócio aplicada.
+O processamento utiliza Pandas com leitura em lotes de 500.000 registros, reduzindo a necessidade de carregar todo o arquivo em memória.
 
 ### Silver
 
-Responsável pelo tratamento e padronização dos dados.
+Responsável pela limpeza e padronização dos dados.
 
-Principais ações:
-
+Transformações planejadas:
 - Conversão de tipos.
-- Tratamento de valores nulos.
-- Padronização dos formatos.
-- Conversão do campo CAPITAL_SOCIAL para formato numérico.
+- Tratamento de valores ausentes.
+- Conversão do CAPITAL_SOCIAL para formato numérico.
+- Padronização dos campos utilizados nas análises.
 
 ### Gold
 
 Camada orientada ao consumo analítico.
 
-Responsável por disponibilizar os dados de forma simples para responder às perguntas de negócio propostas pelo case.
+Deverá disponibilizar informações para responder às perguntas de negócio:
+- Quantidade de empresas por natureza jurídica.
+- Capital social total e médio por natureza jurídica.
+- Distribuição do capital social por porte empresarial.
+- Empresas com maior capital social dentro de cada porte.
 
-## Decisões Arquiteturais
+## 6. Decisões Arquiteturais
 
-### Download Automático
+### Ingestão da fonte
 
-O pipeline realiza automaticamente a obtenção do arquivo Empresas0.zip diretamente da fonte oficial da Receita Federal.
+Optou-se por disponibilizar o arquivo Empresas0.zip previamente na pasta data/raw, em vez de implementar o download automático nesta versão.
 
-### Materialização das Camadas
+Essa decisão reduz a complexidade inicial de ingestão e mantém o escopo concentrado no processamento e transformação dos dados.
 
-As camadas Bronze, Silver e Gold são materializadas em arquivos dentro da estrutura do projeto.
+### Processamento em lotes
 
-Essa abordagem foi escolhida por reduzir a complexidade da solução e atender adequadamente ao escopo do case.
+O arquivo descompactado possui aproximadamente 2,2 GB.
 
-### Não Utilização de Banco Analítico
+Foi adotado o processamento em lotes para controlar o consumo de memória.
 
-A utilização de um banco analítico (como DuckDB ou PostgreSQL) foi avaliada durante a fase de desenho da solução.
+Após testes com lotes de 100.000 e 500.000 registros, a configuração de 500.000 foi utilizada com sucesso, reduzindo a quantidade de lotes de aproximadamente 301 para 61.
 
-Entretanto, considerando o escopo reduzido do case, a necessidade de simplicidade operacional e a execução integral dentro do GitHub Codespaces, optou-se por uma abordagem baseada em Python e Pandas.
+### Materialização das camadas
 
-## Evoluções Futuras
+As camadas Bronze, Silver e Gold serão armazenadas em arquivos.
 
-- Identificação automática da competência mais recente publicada pela Receita Federal.
-- Download incremental apenas para competências ainda não processadas.
-- Controle histórico de execuções.
-- Materialização em banco analítico para suportar volumes maiores de dados.
-- Implementação de orquestração dedicada para execução recorrente.
+Essa abordagem reduz a complexidade operacional e atende ao escopo inicial do case.
+
+### Não utilização de banco analítico
+
+A utilização de DuckDB ou PostgreSQL foi considerada, mas optou-se inicialmente por Python e Pandas, priorizando simplicidade e execução em containers.
+
+## 7. Evoluções Futuras
+
+- Download automático da competência mais recente.
+- Processamento incremental.
+- Histórico de execuções.
+- Persistência em banco analítico.
+- Orquestração dedicada.
+- Monitoramento e observabilidade.
