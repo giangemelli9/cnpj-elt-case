@@ -1,5 +1,5 @@
-from extract.download_empresas import download_empresas
+from extract.extract_zip import extract_zip
 
 print("Pipeline CNPJ iniciado.")
 
-download_empresas()
+extract_zip()
