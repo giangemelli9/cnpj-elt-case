@@ -1,0 +1,1 @@
+print("Pipeline CNPJ iniciado.")
