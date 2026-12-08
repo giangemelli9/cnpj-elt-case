@@ -59,4 +59,5 @@ Campos identificados:
 - O arquivo bruto não será versionado no GitHub devido ao seu volume.
 - A arquitetura adotará o padrão de camadas Raw → Bronze → Silver → Gold.
 - A inspeção inicial foi realizada por amostragem para evitar carregamento desnecessário de grandes volumes de dados.
-
+- O processamento será realizado utilizando Python e Pandas devido à simplicidade da solução, facilidade de execução no GitHub Codespaces e aderência ao escopo do case.
+- A camada Bronze será utilizada para estruturar os dados brutos através da aplicação dos nomes das colunas identificadas durante a análise da fonte, preservando integralmente os valores originais.
