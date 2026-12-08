@@ -20,7 +20,7 @@ O documento do case delimita explicitamente o escopo para o arquivo Empresas0.zi
 
 - Arquivo compactado: aproximadamente 544 MB.
 - Arquivo descompactado: aproximadamente 2,3 GB.
-- Os dados são disponibilizados em formato texto pela Receita Federal.
+- Os dados são disponibilizados em formato texto delimitado pela Receita Federal.
 
 ## Estratégia de Inspeção Inicial
 
