@@ -1,16 +1,17 @@
-
 # Pipeline de Dados CNPJ
 
 Pipeline de engenharia de dados para processamento da base pública de empresas disponibilizada pela Receita Federal do Brasil.
 
-O projeto utiliza a competência **outubro de 2026** e implementa um fluxo ELT baseado na arquitetura Medallion, organizando os dados nas camadas Raw, Bronze e Silver. A camada Gold será responsável por disponibilizar os indicadores para análise de negócio.
+O projeto utiliza a competência **outubro de 2026** e implementa um fluxo ELT baseado na arquitetura Medallion, organizando os dados nas camadas Raw, Bronze, Silver e Gold.
 
 ## Objetivo
 
-Preparar os dados cadastrais das empresas para responder às seguintes perguntas:
+Preparar os dados cadastrais das empresas para permitir a realização de análises que respondam às seguintes perguntas:
 
 1. Quais naturezas jurídicas possuem o maior número de empresas? Qual é o capital social total e médio por natureza?
 2. Como o capital social está distribuído por porte empresarial? Quais empresas possuem os maiores capitais em cada porte?
+
+O projeto disponibiliza uma base estruturada e tratada para que os consumidores possam desenvolver suas próprias consultas e análises.
 
 ## Tecnologias
 
@@ -18,7 +19,7 @@ Preparar os dados cadastrais das empresas para responder às seguintes perguntas
 - Pandas
 - Git e GitHub
 - GitHub Codespaces
-- Docker (estrutura de execução em container a implementar)
+- Docker
 
 ## Arquitetura
 
@@ -26,8 +27,10 @@ O projeto segue o padrão Medallion:
 
 - **Raw:** armazenamento do arquivo ZIP original e dos dados extraídos.
 - **Bronze:** leitura do CSV original, definição dos nomes das colunas e materialização dos dados em CSV.
-- **Silver:** tratamento dos tipos de dados e conversão do capital social para formato numérico.
-- **Gold:** camada planejada para agregações e indicadores de negócio.
+- **Silver:** tratamento dos dados e conversão do capital social para formato numérico.
+- **Gold:** disponibilização da base tratada e estruturada para consumo analítico.
+
+O fluxo é coordenado pelo arquivo `src/main.py`.
 
 ## Estrutura do projeto
 
@@ -37,7 +40,8 @@ O projeto segue o padrão Medallion:
 │   ├── raw/
 │   └── processed/
 │       ├── bronze/
-│       └── silver/
+│       ├── silver/
+│       └── gold/
 ├── docs/
 │   ├── architecture.md
 │   └── source_analysis.md
@@ -46,10 +50,14 @@ O projeto segue o padrão Medallion:
 │   │   └── extract_zip.py
 │   ├── transform/
 │   │   ├── bronze.py
-│   │   └── silver.py
+│   │   ├── silver.py
+│   │   └── gold.py
 │   ├── quality/
 │   │   └── data_quality.py
 │   └── main.py
+├── .dockerignore
+├── .gitignore
+├── Dockerfile
 ├── requirements.txt
 └── README.md
 ```
@@ -65,38 +73,43 @@ Arquivo utilizado:
 
 O arquivo deve ser disponibilizado manualmente no diretório `data/raw/`.
 
-O ZIP e os arquivos processados não devem ser versionados no Git.
+O ZIP e os arquivos processados não são versionados no Git.
 
-## Execução
+## Execução do projeto
 
-### 1. Instalar dependências
+### Pré-requisitos
+
+- Git
+- Docker instalado e em execução
+- Arquivo `Empresas0.zip` disponibilizado em `data/raw/`
+
+### 1. Construir a imagem Docker
+
+Na raiz do projeto, execute:
+
+```bash
+docker build -t cnpj-elt-case .
+```
+
+### 2. Executar o pipeline
+
+```bash
+docker run --rm \
+  -v "$(pwd)/data:/app/data" \
+  cnpj-elt-case
+```
+
+O volume disponibiliza a pasta `data/` do projeto dentro do container, permitindo acessar os arquivos de entrada e persistir os resultados das transformações.
+
+Ao final da execução, o pipeline apresenta o resultado das verificações de qualidade.
+
+### Execução local (alternativa)
+
+Também é possível executar o projeto diretamente no ambiente Python:
 
 ```bash
 pip install -r requirements.txt
-```
-
-### 2. Extrair o arquivo de origem
-
-```bash
-python -c "from src.extract.extract_zip import extract_zip; extract_zip()"
-```
-
-### 3. Gerar a camada Bronze
-
-```bash
-python -c "from src.transform.bronze import create_bronze; create_bronze()"
-```
-
-### 4. Gerar a camada Silver
-
-```bash
-python -c "from src.transform.silver import create_silver; create_silver()"
-```
-
-### 5. Executar as verificações de qualidade
-
-```bash
-python -m src.quality.data_quality
+python -m src.main
 ```
 
 ## Processamento
@@ -104,6 +117,8 @@ python -m src.quality.data_quality
 Devido ao tamanho da base, o processamento é realizado em lotes de 500.000 registros, reduzindo a necessidade de carregar todo o arquivo na memória.
 
 A camada Bronze preserva os valores originais dos campos, enquanto a Silver converte o campo `CAPITAL_SOCIAL` para formato numérico, mantendo os demais campos como texto durante a leitura.
+
+A camada Gold disponibiliza a base tratada em um arquivo CSV próprio, preservando os registros e os sete campos da fonte.
 
 ## Qualidade dos dados
 
@@ -127,6 +142,9 @@ Na execução realizada:
 - Capitais negativos: 0.
 - Registros anômalos identificados e preservados: 3.
 - Volumes Bronze e Silver: iguais.
+- Volume Silver e Gold: iguais.
+
+**Resultado final da validação: APROVADO.**
 
 ## Documentação adicional
 
@@ -139,16 +157,17 @@ Na execução realizada:
 - [x] Extração do arquivo ZIP.
 - [x] Implementação da camada Bronze.
 - [x] Implementação da camada Silver.
-- [x] Verificações de qualidade Bronze e Silver.
-- [ ] Implementação da camada Gold.
-- [ ] Consultas e indicadores de negócio.
-- [ ] Orquestração do pipeline.
-- [ ] Execução completa em containers.
+- [x] Implementação da camada Gold.
+- [x] Verificações de qualidade.
+- [x] Orquestração do pipeline.
+- [x] Containerização com Docker.
+- [x] Execução completa do pipeline em container.
+- [x] Validação do volume de registros entre as camadas.
 
 ## Limitações e próximos passos
 
 - A disponibilização do arquivo de origem é manual.
-- O pipeline ainda não possui orquestração automatizada.
-- A camada Gold e os indicadores de negócio ainda serão implementados.
-- A execução em containers será adicionada para facilitar a reprodução do ambiente.
+- O pipeline realiza o processamento completo da base, sem processamento incremental.
+- A camada Gold disponibiliza os dados tratados, sem agregações ou indicadores de negócio pré-calculados.
 - A validação de códigos cadastrais poderá ser ampliada com os respectivos domínios oficiais da Receita Federal.
+- Futuras evoluções podem incluir automatização da ingestão, monitoramento das execuções, histórico de processamento e disponibilização de formatos colunares, como Parquet.
