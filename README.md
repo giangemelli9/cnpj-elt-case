@@ -75,6 +75,8 @@ O fluxo é coordenado pelo arquivo `src/main.py`.
 └── README.md
 ```
 
+**Observação:** os diretórios de dados e seus arquivos não são versionados no Git devido ao tamanho dos arquivos. Portanto, a estrutura de diretórios deve ser criada localmente antes da execução do pipeline.
+
 ## Fonte de dados
 
 Os dados são provenientes dos arquivos públicos do Cadastro Nacional da Pessoa Jurídica (CNPJ), disponibilizados pela Receita Federal do Brasil.
@@ -110,7 +112,7 @@ O arquivo ZIP e os dados processados não são versionados no Git devido ao seu 
 
 ### Pré-requisitos
 
-- Git
+- Git.
 - Docker instalado e em execução.
 - Arquivo `Empresas0.zip` disponibilizado em `data/raw/`.
 
@@ -121,15 +123,48 @@ git clone https://github.com/giangemelli9/cnpj-elt-case.git
 cd cnpj-elt-case
 ```
 
-### 2. Disponibilizar o arquivo de origem
+### 2. Criar a estrutura de diretórios
 
-Coloque o arquivo `Empresas0.zip` no diretório:
+Como os diretórios de dados não são versionados no Git, é necessário criá-los localmente após clonar o repositório.
 
-```text
-data/raw/
+Na raiz do projeto, execute:
+
+```bash
+mkdir -p data/raw \
+         data/processed/bronze \
+         data/processed/silver \
+         data/processed/gold
 ```
 
-### 3. Construir a imagem Docker
+O comando `mkdir -p` cria os diretórios necessários e não gera erro caso eles já existam.
+
+A estrutura esperada será:
+
+```text
+data/
+├── raw/
+│   └── Empresas0.zip
+└── processed/
+    ├── bronze/
+    ├── silver/
+    └── gold/
+```
+
+### 3. Disponibilizar o arquivo de origem
+
+Coloque manualmente o arquivo `Empresas0.zip` no diretório:
+
+```text
+data/raw/Empresas0.zip
+```
+
+Antes de prosseguir, confirme se o arquivo está disponível:
+
+```bash
+ls -lh data/raw/Empresas0.zip
+```
+
+### 4. Construir a imagem Docker
 
 Na raiz do projeto, execute:
 
@@ -137,7 +172,7 @@ Na raiz do projeto, execute:
 docker build -t cnpj-elt-case .
 ```
 
-### 4. Executar o pipeline
+### 5. Executar o pipeline
 
 ```bash
 docker run --rm \
@@ -157,6 +192,8 @@ Também é possível executar o projeto diretamente em um ambiente Python:
 pip install -r requirements.txt
 python -m src.main
 ```
+
+A estrutura de diretórios e o arquivo de origem também devem estar disponíveis para essa modalidade de execução.
 
 ## Processamento
 
