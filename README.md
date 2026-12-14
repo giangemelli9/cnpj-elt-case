@@ -138,21 +138,9 @@ mkdir -p data/raw \
 
 O comando `mkdir -p` cria os diretórios necessários e não gera erro caso eles já existam.
 
-A estrutura esperada será:
-
-```text
-data/
-├── raw/
-│   └── Empresas0.zip
-└── processed/
-    ├── bronze/
-    ├── silver/
-    └── gold/
-```
-
 ### 3. Disponibilizar o arquivo de origem
 
-Coloque manualmente o arquivo `Empresas0.zip` no diretório:
+Coloque manualmente o arquivo `Empresas0.zip` no diretório criado:
 
 ```text
 data/raw/Empresas0.zip
